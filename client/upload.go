@@ -455,6 +455,10 @@ func (um *UploadManager) getUploadedFile(reqPayload []byte) (*models.UploadedFil
 		return nil, err
 	}
 
+	// Apply only the permission bits, so a server (including older ones that did
+	// not filter the mode) cannot make the client create setuid/setgid files.
+	uploadedFile.DestinationFileMode &= os.ModePerm
+
 	return uploadedFile, nil
 }
 
