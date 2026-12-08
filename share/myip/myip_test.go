@@ -31,12 +31,13 @@ func startServer(t *testing.T) string {
 		// Handle the ipv6 request
 		fmt.Fprintf(w, `{"ip":"::1"}`)
 	})
-	mux.HandleFunc("/bad", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("/bad", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusBadRequest)
 		fmt.Fprintf(w, "something went wrong")
 	})
 
-	ln, err := net.Listen("tcp", ":0")
+	// one port for both 127.0.0.1 and ::1, as GetMyIPs dials tcp4 and tcp6
+	ln, err := net.Listen("tcp", ":0") //nolint:gosec // G102: test-only server
 	require.NoError(t, err)
 
 	server := &http.Server{
