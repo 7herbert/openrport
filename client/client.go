@@ -342,8 +342,7 @@ func (c *Client) handleConnectionError(backoff *backoff.Backoff, connerr error) 
 		c.Debugf("reseting backoff timer")
 		// Timeout means the server isn't offline, so reset the backoff and use an initial short retry duration
 		backoff.Reset()
-		rand.Seed(time.Now().UnixNano())
-		d = time.Duration(rand.Intn(int(backoff.Attempt()))) * BackoffOnServerTimeoutMaxDuration
+		d = serverTimeoutRetryDelay()
 	}
 	msg := fmt.Sprintf("Retrying in %s...", d)
 	c.Infof(msg)
@@ -351,6 +350,11 @@ func (c *Client) handleConnectionError(backoff *backoff.Backoff, connerr error) 
 	chshare.SleepSignal(d)
 
 	return false
+}
+
+// serverTimeoutRetryDelay returns a random delay in [0, BackoffOnServerTimeoutMaxDuration).
+func serverTimeoutRetryDelay() time.Duration {
+	return time.Duration(rand.Int63n(int64(BackoffOnServerTimeoutMaxDuration))) //nolint:gosec // G404: retry jitter, not security-sensitive
 }
 
 func (c *Client) showConnectionError(connerr error, attempt int) {
