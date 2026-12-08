@@ -52,8 +52,13 @@ linters:
     rules:
       - path: (.+)\.go$
         text: 'G401: Use of weak cryptographic primitive'
-      - path: (.+)\.go$
-        text: 'G404: Use of weak random number generator \(math/rand instead of crypto/rand\)'
+      # G404 (math/rand) is reported again outside tests: the remaining uses are
+      # timing jitter and carry a nolint comment, new ones should be reviewed.
+      # Tests use fake credentials (G101, G117) and non-secret randomness.
+      - path: _test\.go
+        linters:
+          - gosec
+        text: 'G101|G117|G404'
       - path: (.+)\.go$
         text: 'G501: Blocklisted import crypto/md5: weak cryptographic primitive'
       - path: (.+)\.go$

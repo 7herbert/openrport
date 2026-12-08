@@ -185,7 +185,7 @@ func printMemStats(c *Client) {
 		rtm.HeapObjects,
 		rtm.HeapAlloc,
 		rtm.NumGC,
-		time.UnixMilli(int64(rtm.LastGC/1_000_000)),
+		time.UnixMilli(int64(rtm.LastGC/1_000_000)), //nolint:gosec // G115: LastGC is ns since the epoch, /1e6 fits in int64
 	)
 }
 
@@ -193,7 +193,7 @@ func (c *Client) keepAliveLoop(ctx context.Context) {
 	for c.isRunning() {
 		printMemStats(c)
 
-		time.Sleep(c.configHolder.Connection.KeepAlive + (time.Duration(rand.Intn(MaxKeepAliveJitterMilliseconds)))*time.Millisecond)
+		time.Sleep(c.configHolder.Connection.KeepAlive + (time.Duration(rand.Intn(MaxKeepAliveJitterMilliseconds)))*time.Millisecond) //nolint:gosec // G404: timing jitter, not security-sensitive
 
 		conn := c.getConn()
 
@@ -227,7 +227,7 @@ func (c *Client) connectionLoop(ctx context.Context, withInitialSendRequestDelay
 	var connerr error
 	switchbackChan := make(chan *sshClientConnection, 1)
 	backoff := &backoff.Backoff{
-		Min:    MinConnectionBackoffWaitTime + time.Duration(rand.Intn(60)),
+		Min:    MinConnectionBackoffWaitTime + time.Duration(rand.Intn(60)), //nolint:gosec // G404: timing jitter, not security-sensitive
 		Max:    MaxConnectionBackoffWaitTime,
 		Jitter: true,
 	}
@@ -271,7 +271,7 @@ func (c *Client) connectionLoop(ctx context.Context, withInitialSendRequestDelay
 		}
 
 		if withInitialSendRequestDelay {
-			delay := time.Duration(rand.Intn(InitialConnectionRequestSendDelayJitterMilliseconds)) * time.Millisecond
+			delay := time.Duration(rand.Intn(InitialConnectionRequestSendDelayJitterMilliseconds)) * time.Millisecond //nolint:gosec // G404: timing jitter, not security-sensitive
 			c.Logger.Debugf("waiting for %d milliseconds before sending connection request", delay/time.Millisecond)
 			time.Sleep(delay)
 		}
@@ -548,7 +548,7 @@ func (c *Client) sendConnectionRequest(ctx context.Context, sshConn ssh.Conn, mi
 		}
 		reconnect := strings.Contains(err.Error(), "reconnect")
 		if reconnect {
-			reconnectDelay := ServerReconnectRequestBackoffTime + (time.Duration(rand.Intn(30)) * time.Second)
+			reconnectDelay := ServerReconnectRequestBackoffTime + (time.Duration(rand.Intn(30)) * time.Second) //nolint:gosec // G404: timing jitter, not security-sensitive
 			c.Debugf("reconnect requested. waiting %d seconds before retrying.", reconnectDelay/time.Second)
 			// this probably means the server is too busy for us. wait quite a while
 			// before returning to the conn loop.
