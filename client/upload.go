@@ -221,7 +221,6 @@ func (um *UploadManager) fileShouldBeSynched(uploadedFile *models.UploadedFile) 
 func (um *UploadManager) handleWritingFile(uploadedFile *models.UploadedFile) (resp *models.UploadResponse, err error) {
 	copiedBytes, tempFilePath, err := um.copyFileToTempLocation(
 		uploadedFile.SourceFilePath,
-		uploadedFile.DestinationFileMode,
 		uploadedFile.Md5Checksum,
 	)
 	if err != nil {
@@ -353,14 +352,27 @@ func (um *UploadManager) moveFileToDestination(tempFilePath string, uploadedFile
 	return nil
 }
 
+// uploadTempDirMode is the mode of the client's own folder for files in transfer.
+const uploadTempDirMode = os.FileMode(0700)
+
+// dirModeFor returns the mode for a directory that is created for an uploaded
+// file with the given mode: the file's permission bits plus the search (x) bit
+// wherever the file is readable, e.g. 0750 for a 0640 file. Directories used to
+// get the file's mode itself, and a client that does not run as root could not
+// write into a 0640 or 0644 directory it had just created. Without a file mode,
+// directories get 0755.
+func dirModeFor(fileMode os.FileMode) os.FileMode {
+	if fileMode == 0 {
+		return 0755
+	}
+	perm := fileMode.Perm()
+	return perm | (perm&0444)>>2
+}
+
 func (um *UploadManager) prepareDestinationDir(destinationPath string, mode os.FileMode) error {
 	destinationDir := filepath.Dir(destinationPath)
 
-	if mode == 0 {
-		mode = files.DefaultMode
-	}
-
-	destinationDirWasCreated, err := um.FilesAPI.CreateDirIfNotExists(destinationDir, mode)
+	destinationDirWasCreated, err := um.FilesAPI.CreateDirIfNotExists(destinationDir, dirModeFor(mode))
 	if err != nil {
 		return err
 	}
@@ -371,18 +383,14 @@ func (um *UploadManager) prepareDestinationDir(destinationPath string, mode os.F
 	return nil
 }
 
-func (um *UploadManager) copyFileToTempLocation(remoteFilePath string, targetFileMode os.FileMode, expectedMd5Checksum []byte) (
+func (um *UploadManager) copyFileToTempLocation(remoteFilePath string, expectedMd5Checksum []byte) (
 	bytesCopied int64,
 	tempFilePath string,
 	err error,
 ) {
 	tempFileName := filepath.Base(remoteFilePath)
 
-	if targetFileMode == 0 {
-		targetFileMode = files.DefaultMode
-	}
-
-	tempDirWasCreated, err := um.FilesAPI.CreateDirIfNotExists(um.OptionsProvider.GetUploadDir(), targetFileMode)
+	tempDirWasCreated, err := um.FilesAPI.CreateDirIfNotExists(um.OptionsProvider.GetUploadDir(), uploadTempDirMode)
 	if err != nil {
 		return 0, "", err
 	}

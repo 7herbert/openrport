@@ -87,8 +87,8 @@ func TestHandleUploadRequest(t *testing.T) {
 				expectedTempFilePath := filepath.Join("data", files.DefaultUploadTempFolder, "file_temp.txt")
 				fs.On("Exist", expectedTempFilePath).Return(false, nil)
 
-				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), files.DefaultMode).Return(true, nil)
-				fs.On("CreateDirIfNotExists", "destination", files.DefaultMode).Return(true, nil)
+				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), uploadTempDirMode).Return(true, nil)
+				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0755)).Return(true, nil)
 
 				fileExpectation := func(f io.ReadCloser) bool {
 					actualFileContent, err := ioutil.ReadAll(f)
@@ -147,7 +147,7 @@ func TestHandleUploadRequest(t *testing.T) {
 				expectedTempFilePath := filepath.Join("data", files.DefaultUploadTempFolder, "file_temp2.txt")
 				fs.On("Exist", expectedTempFilePath).Return(false, nil)
 
-				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), os.FileMode(0700)).Return(true, nil)
+				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), uploadTempDirMode).Return(true, nil)
 				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0700)).Return(true, nil)
 
 				fileMock := &test.ReadWriteCloserMock{}
@@ -195,7 +195,7 @@ func TestHandleUploadRequest(t *testing.T) {
 				expectedTempFilePath := filepath.Join("data", files.DefaultUploadTempFolder, "file_temp10.txt")
 				fs.On("Exist", expectedTempFilePath).Return(false, nil)
 
-				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), os.FileMode(0700)).Return(true, nil)
+				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), uploadTempDirMode).Return(true, nil)
 				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0700)).Return(true, nil)
 
 				fileMock := &test.ReadWriteCloserMock{}
@@ -274,7 +274,7 @@ func TestHandleUploadRequest(t *testing.T) {
 				expectedTempFilePath := filepath.Join("data", files.DefaultUploadTempFolder, "file_temp.txt")
 				fs.On("Exist", expectedTempFilePath).Return(false, nil)
 
-				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), files.DefaultMode).Return(true, nil)
+				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), uploadTempDirMode).Return(true, nil)
 
 				fileMock := &test.ReadWriteCloserMock{}
 				fileMock.Reader = strings.NewReader("some content")
@@ -307,8 +307,8 @@ func TestHandleUploadRequest(t *testing.T) {
 				expectedTempFilePath := filepath.Join("data", files.DefaultUploadTempFolder, "file_temp7.txt")
 				fs.On("Exist", expectedTempFilePath).Return(false, nil)
 
-				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), os.FileMode(0744)).Return(true, nil)
-				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0744)).Return(true, nil)
+				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), uploadTempDirMode).Return(true, nil)
+				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0755)).Return(true, nil)
 
 				fs.On("CreateFile", expectedTempFilePath, mock.Anything).Return(int64(12), nil)
 
@@ -373,8 +373,8 @@ func TestHandleUploadRequest(t *testing.T) {
 				expectedTempFilePath := filepath.Join("data", files.DefaultUploadTempFolder, "file_temp8.txt")
 				fs.On("Exist", expectedTempFilePath).Return(false, nil)
 
-				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), os.FileMode(0744)).Return(true, nil)
-				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0744)).Return(true, nil)
+				fs.On("CreateDirIfNotExists", filepath.Join("data", files.DefaultUploadTempFolder), uploadTempDirMode).Return(true, nil)
+				fs.On("CreateDirIfNotExists", "destination", os.FileMode(0755)).Return(true, nil)
 
 				fs.On("CreateFile", expectedTempFilePath, mock.Anything).Return(int64(12), nil)
 				fs.On("ChangeMode", expectedTempFilePath, os.FileMode(0744)).Return(nil)
