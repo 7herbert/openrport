@@ -819,15 +819,20 @@ func (cl *ClientListener) handleSessionChannel(stream ssh.Channel, clientLog *lo
 		return
 	}
 
-	if err := server.Serve(); err == io.EOF {
-		e := server.Close()
-		if e != nil {
-			clientLog.Errorf("failed to close sftp server: %v", e)
-		}
-		clientLog.Debugf("sftp client exited session.")
-	} else if err != nil {
-		clientLog.Errorf("sftp server completed with error: %v", err)
+	// Close the server, and with it the channel, however Serve ends. The client
+	// waits for the channel to close when it closes its sftp session. Serve
+	// returned io.EOF for a clean end before pkg/sftp v1.13.6 and returns nil
+	// since; only closing on io.EOF left every file upload hanging until the
+	// client reconnected (since rport 0.9.14).
+	err = server.Serve()
+	if closeErr := server.Close(); closeErr != nil && !errors.Is(closeErr, io.EOF) {
+		clientLog.Debugf("failed to close sftp server: %v", closeErr)
 	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		clientLog.Errorf("sftp server completed with error: %v", err)
+		return
+	}
+	clientLog.Debugf("sftp client exited session.")
 }
 
 func (cl *ClientListener) sendCapabilities(conn *ssh.ServerConn) {
