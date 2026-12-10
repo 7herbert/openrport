@@ -326,17 +326,19 @@ func (cl *ClientListener) receiveClientConnectionRequest(sshConn *ssh.ServerConn
 		return nil, nil, errors.New("received nil request from client")
 	}
 
+	// From here on return r with the error, so that the client gets the reason
+	// in the reply instead of waiting for a reply that never comes.
 	if r.Type != "new_connection" {
-		return nil, nil, errors.New("expecting connection request")
+		return nil, r, errors.New("expecting connection request")
 	}
 
 	if len(r.Payload) > int(cl.server.config.Server.MaxRequestBytesClient) {
-		return nil, nil, fmt.Errorf("request data exceeds the limit of %d bytes, actual size: %d", cl.server.config.Server.MaxRequestBytesClient, len(r.Payload))
+		return nil, r, fmt.Errorf("request data exceeds the limit of %d bytes, actual size: %d", cl.server.config.Server.MaxRequestBytesClient, len(r.Payload))
 	}
 
 	connRequest, err = chshare.DecodeConnectionRequest(r.Payload)
 	if err != nil {
-		return nil, nil, fmt.Errorf("invalid connection request: %s", err)
+		return nil, r, fmt.Errorf("invalid connection request: %s", err)
 	}
 
 	return connRequest, r, nil
@@ -358,6 +360,7 @@ func (cl *ClientListener) handleWebsocket(w http.ResponseWriter, req *http.Reque
 	// first request to be received must be a connection request
 	connRequest, r, err := cl.receiveClientConnectionRequest(sshConn, reqs, clientLog)
 	if err != nil {
+		clientLog.Errorf("rejecting client connection: %v", err)
 		cl.replyConnectionError(r, err)
 		return
 	}
@@ -453,7 +456,8 @@ func (cl *ClientListener) replyConnectionSuccess(r *ssh.Request, remotes []*mode
 
 func (cl *ClientListener) replyConnectionError(r *ssh.Request, err error) {
 	if r == nil {
-		cl.log().Errorf("failed to send connection reply with error due to nil request")
+		// e.g. no request arrived in time; the caller logs err
+		cl.log().Debugf("no connection request to reply to: %v", err)
 		return
 	}
 	if err == nil {
